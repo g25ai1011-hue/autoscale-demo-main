@@ -1,0 +1,9 @@
+services:
+  autoscale:
+    image: rahulcivildp/autoscale2:0.1
+    container_name: autoscale2
+    restart: always
+    ports:
+      - "88:88"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
