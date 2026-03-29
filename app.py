@@ -11,7 +11,7 @@ app = Flask(__name__)
 
 # Simple in-memory mock of GCP autoscaler state for demo/testing
 GCP_STATE = {
-    "template_name": "autoscale-template-prod",
+    "template_name": "instance-group-1-gzj8",
     "instance_count": 1,
     "min_instances": 1,
     "max_instances": 5,
@@ -20,9 +20,9 @@ GCP_STATE = {
 }
 GCP_LOCK = threading.Lock()
 
-def cpu_stress(duration=10, target_load=0.8):
+def cpu_stress(duration=120, target_load=0.95):
     end_time = time.time() + duration
-    interval = 0.1  # 100ms control window
+    interval = 0.05  # 100ms control window
 
     while time.time() < end_time:
         start = time.time()
@@ -300,21 +300,33 @@ def stress():
     # Use processes instead of threads so CPU-bound work uses multiple cores
     processes = []
     for _ in range(core_count):
-        p = multiprocessing.Process(target=cpu_stress)
+        p = multiprocessing.Process(
+            target=cpu_stress,
+            args=(120, 0.95)   # 120 sec, 95% load
+        )
         p.daemon = True
         p.start()
         processes.append(p)
 
-    # Simulate a scaling event in the mock GCP state
-    simulate_scale_out()
-    # schedule a scale-down back to min after a grace period (demo)
-    schedule_scale_down(delay=30)
-
     return jsonify({
-        "status": f"CPU stressed to ~80% on {core_count} cores for 10 seconds",
+        "status": f"CPU stressed to ~95% on {core_count} cores for 120 seconds",
         "simulated_gcp": get_gcp_status_data()
     })
 
+@app.route("/scale", methods=["POST"])
+def real_scale():
+    print("⚡ Scaling triggered")
+
+    # 🔥 REAL MIGRATION
+    os.system("bash /app/migrate.sh")
+
+    return "Scaling triggered"
+
+@app.route("/scale-down", methods=["POST"])
+def scale_down():
+    print("⬇ Scaling down")
+
+    return "Scaled down"
 
 @app.route("/health")
 def health():

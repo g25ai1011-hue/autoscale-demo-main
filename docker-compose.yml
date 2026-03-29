@@ -1,9 +1,12 @@
 services:
   autoscale:
-    image: rahulcivildp/autoscale2:0.1
-    container_name: autoscale2
+    image: rahulcivildp/autoscale2:0.3
+    container_name: autoscale
+    volumes:
+      - /home/server/app/migrate.sh:/app/migrate.sh
+      - /etc/nginx:/etc/nginx
     restart: always
     ports:
-      - "88:88"
+      - "5000:5000"
     environment:
       SPRING_PROFILES_ACTIVE: dev
